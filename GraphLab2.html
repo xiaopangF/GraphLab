@@ -1,0 +1,74 @@
+<!doctype html><html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>GraphLab · 搜索树越小，算法就越快吗？</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#e6edf0;color:#15324a;font:18px/1.6 system-ui,"Microsoft YaHei",sans-serif}
+section{margin:3vh auto;background:#fff;max-width:1080px;min-height:640px;padding:4% 5%;border-top:7px solid #13766e;box-shadow:0 8px 35px #16334612}
+small,header{color:#14766e;font-weight:670;letter-spacing:1px}h1{font-size:clamp(26px,3vw,40px);line-height:1.25;margin:20px 0}h2{font-size:21px;margin-bottom:4px}
+p{margin:10px 0 16px}b,strong{color:#a5441d}aside{background:#eef6f5;padding:14px 20px;border-left:4px solid #16776e;margin:18px 0}
+table{width:100%;border-collapse:collapse;font-size:95%;font-variant-numeric:tabular-nums}td,th{padding:7px;text-align:right;border-bottom:1px solid #d7e2e6}td:first-child,th:first-child{text-align:left}th{background:#16384d;color:white}
+i{display:inline-block;height:12px;background:#16887e}a{color:#126760}footer{font-size:15px;color:#496474;margin-top:20px}nav{position:sticky;bottom:0;text-align:center;background:#14324a;color:white;padding:8px}button{font:inherit;color:white;background:none;border:1px solid #8babb4;border-radius:5px;margin:0 18px;padding:1px 15px;cursor:pointer}
+@media(max-width:720px){body{font-size:15px}td,th{padding:4px}section{margin:0;min-height:90vh}button{margin:0 5px}}
+@page{size:A4 landscape;margin:10mm}
+@media print{body{background:white;font-size:13pt}section,section[hidden]{display:block!important;margin:0;padding:6mm;box-shadow:none;min-height:0;break-after:page}section:last-of-type{break-after:auto}h1{font-size:24pt}nav{display:none}th{color:#15324a}*{print-color-adjust:exact}}
+</style>
+<section><header>GRAPHLAB　2.0　 /　01　研究问题</header><h1>搜索树越小，算法就越快吗？</h1><p>顶点覆盖与聚类点删除的参数化算法研究　·　本科科研训练</p>
+<aside>在新生成的 30 张顶点覆盖图上，只有最高度点并列才试算的策略，把搜索节点从 460 减至 443，却花了约 <b>2.27 倍</b>的求解时间。</aside>
+<h2>三个可以独立检验的问题</h2>
+<p>① 如果只在难以选择时前瞻，能节省多少试算？</p><p>② 利用二分图匹配得到的 2k 顶点核，能否提前证明无解？</p><p>③ 在聚类点删除中，重叠路径分支与提前终止各自贡献多少？</p>
+<footer>120 张合成图　 /　1 张真实网络　 /　4 张结构测试图　 /　C++17 与 Python<br>使用左右键翻页。计时为一次完整实测快照，复跑以 CSV 为准。</footer></section>
+<section><header>GRAPHLAB　 /　02　模型与基线</header>
+<h1>把两类删除问题写成同一个问题</h1>
+<p>给定简单无向图 G 和预算 k，能否删除至多 k 个顶点，使剩余诱导子图满足指定性质？设最少删除数为 τ。预算可行性随 k 单调，因此可在 0 到 n 间二分 τ。</p>
+<table><tr><th>问题</th><th>剩余图</th><th>必须击中的结构</th><th>基础分支</th></tr>
+<tr><td>顶点覆盖 VC</td><td>无边</td><td>每条边</td><td>选两端之一</td></tr>
+<tr><td>聚类点删除 CVD</td><td>各分量均为团</td><td>每条诱导 P₃</td><td>选三点之一</td></tr></table>
+<h2>为什么只检查三个顶点就能判断聚类图？</h2>
+<p>若某个连通分量不是团，取其中两个不相邻点间的最短路。前三点连续相邻，首尾若有边就能缩短路径，故构成诱导 P₃。反过来，团中任意三点两两相邻，不可能出现诱导 P₃。</p>
+<aside>删除顶点不会改变幸存顶点之间的边。每个分支只要覆盖所有可行选择，递归就不会漏解。基础搜索树的叶数上界分别为 2ᵏ 和 3ᵏ。</aside>
+<footer>通用终止条件为预算负则失败，无冲突且预算非负则成功。O* 省略输入规模的多项式因子。</footer></section>
+<section><header>GRAPHLAB　 /　03　顶点覆盖</header>
+<h1>为什么最大度分支能改善最坏情况上界？</h1>
+<p>选一个最大度顶点 v，度数为 d。若解包含 v，删除它并支付 1。若解不含 v，则每条关联边的另一端都得选，删除所有邻居并支付 d。反向把选点加回即可覆盖删去的边，故两支充分且必要。</p>
+<aside>d ≥ 3 时，叶数满足 L(k) ≤ L(k−1) + L(k−3)。令 x³ = x² + 1，正根约 1.465571，故总时间为 <b>O*(1.4656ᵏ)</b>。</aside>
+<h2>不能遗漏最大度小于 3 的情况</h2>
+<p>剩余分量只可能是孤立点、路径或环。路径可反复选叶子的邻居。环可任取一点加入解，因为旋转对称性保证存在包含该点的最优解，删除后得到路径。各分量独立，合并这些局部最优解即可。</p>
+<p>以五点环为例，选 1 后留下路径 2–3–4–5。依次选 3 和 5，共需三点。两点最多覆盖四条边，所以三点确实最优。</p>
+<footer>此上界针对 max。其他选点策略可能在最大度 ≥ 3 时选择低度点，不能直接沿用该界。</footer></section>
+<section><header>GRAPHLAB　2.0　 /　04　顶点覆盖 · 安全约简</header><h1>先确定哪些点可以直接处理</h1><p>孤立点直接移除。若叶子 u 唯一的邻居是 v，任一选 u 不选 v 的最优解都可把 u 换成 v。故<b>存在</b>选 v 的最优解。若 deg(v) &gt; k，则<b>每个</b>预算内可行解都要选 v，否则全部邻居都得选。</p>
+<p>反复约简并扣减预算至 k′。最大度至多 k′ 时，k′ 点最多覆盖 k′² 条边。超过即拒绝，否则删去孤立点后至多有 2k′² 个顶点。记录选点便可恢复解。</p><table><tr><th>固定最大度分支 · 120 次判定</th><th>节点合计</th><th>较无约简减少</th></tr><tr><td>无约简 / 仅孤立点</td><td>4,712</td><td>0%</td></tr><tr><td>孤立点 + 叶子</td><td>1,205</td><td>74.4%</td></tr><tr><td>孤立点 + 高度数及边数界</td><td>3,165</td><td>32.8%</td></tr><tr><td>全部规则</td><td>924</td><td>80.4%</td></tr></table><footer>均保留低度图直接解法。高度数与边数界绑定。按边分支的 912,496 个节点还受低度直接解法缺失影响，不能用它单独衡量选点的价值。</footer></section>
+<section><header>GRAPHLAB　2.0　 /　05　理论进阶 · 2k 顶点核</header><h1>用一次二分图匹配缩小顶点覆盖实例</h1><p>每个点复制为左右两份。每条边 uv 产生 u左–v右、v左–u右两条边。求最大匹配，从未匹配左点沿交错路搜索，取未到达左点与已到达右点作为最小覆盖。每条匹配边恰选一端，且没有未覆盖边。</p>
+<p>令 xᵥ 为 v 两个副本被选的个数除以 2，取值为 0、½、1。原边两端之和至少为 1。任意原图分数覆盖复制到两侧都覆盖匹配边，故其总权至少为匹配数的一半。上述 x 达到下界。</p>
+<aside>令 A、B、H 分别为 1、0、½ 的点。对任一最优整数覆盖 C，令 U=A∖C。把 U 降至 ½、把它在 B 中的邻居升至 ½ 仍是分数覆盖。最优性推出 |N(U)∩B| ≥ |U|。这些邻居都在 C 内，故可把 C 中的 B 点全部换成 U 而不增大解。B 的邻居只可能在 A。</aside>
+<p>于是选 A，去 B，只留下 H。剩余预算为 k′，若 |H| &gt; 2k′ 即拒绝，否则得到至多 2k′ 点的核。程序仅在根节点执行一次。</p>
+<footer>对应 src/lp.inc。三角形在 k = 1 时三点均为 ½，因 3 &gt; 2 可当场拒绝。</footer></section>
+<section><header>GRAPHLAB　2.0　 /　06　新种子验证 · VC</header><h1>少做 85.1% 的试算，仍没有跑赢最大度</h1><p>用种子 101–110 探索，再用 201–210 复查。下表仅列新种子的 30 图 × 2 预算。所有策略先执行相同的完整约简。</p><table><tr><th>策略</th><th>节点</th><th>额外试算</th><th>计时合计 / μs</th></tr><tr><td>最大度 max</td><td>460</td><td>0</td><td>191.82</td></tr><tr><td>全候选前瞻 look</td><td>491</td><td>7,974</td><td>1,642.38</td></tr><tr><td>并列才前瞻 tie</td><td>443</td><td>1,188</td><td>435.65</td></tr><tr><td>根节点核化 lp</td><td>451</td><td>0</td><td>247.45</td></tr></table><aside>前瞻分别模拟选点与选全部邻居，最小化约简后剩余点数之和，失败分支记 0。tie 只在多个最高度点之间使用该评分，仍保留最大度分支的最坏情况上界。</aside>
+<p>相对 look，tie 大幅节省试算。相对 max，它仅减少 17 个递归节点。试算本身也要扫描图和执行约简，节点数无法代表总成本。</p>
+<footer>两批合并后 max、tie、look、lp 的总节点分别为 924、864、993、902。计时包括初始化和试算，不含进程启动及文件读写。</footer></section>
+<section><header>GRAPHLAB　 /　07　聚类点删除</header>
+<h1>两条诱导路径重叠时，一次处理两个约束</h1>
+<p>按中心枚举诱导 P₃，每个三点集合只出现一次。遇到两条有交集的路径 A、B，任何删除集要么选中某个交点，要么必须分别击中 A 和 B 的非公共部分。每个分支删点后重新枚举。</p>
+<table><tr><th>交集大小</th><th>选公共点</th><th>从两侧各选一点</th><th>分支向量</th></tr>
+<tr><td>1</td><td>1 种</td><td>2 × 2 种</td><td>(1,2,2,2,2)</td></tr>
+<tr><td>2</td><td>2 种</td><td>1 × 1 种</td><td>(1,1,2)</td></tr></table>
+<p>第一行的分支数为 (1+√17)/2，第二行为 1+√2。若扫描结束仍无重叠，全部路径顶点互斥，至少每条删一点。任取每条的一点就足够，因为删点不会创造新诱导路径。</p>
+<aside>三种情形穷尽所有可能。每节点枚举耗时至多 O(n³)，最坏时间为 <b>O*(2.5616ᵏ)</b>。这是一种教学推导，未主张新的学术纪录。</aside>
+<footer>手推 1–2–3–4–5 时可取路径 123 和 345。删 3 即可；若不删 3，至少还需两点。程序枚举顺序也可能先遇到 123 和 234。</footer></section>
+<section><header>GRAPHLAB　2.0　 /　08　聚类点删除 · 双因素对照</header><h1>主要收益来自重叠分支</h1><p>固定扫描顺序和冲突选择。首次发现重叠时，单路径组只处理被撞到的那条旧路径，双路径组处理两条。无重叠时分别测试继续递归与直接求解。</p><table><tr><th>120 次判定</th><th>继续递归</th><th>直接终止</th></tr><tr><td>单路径分支</td><td>36,421</td><td>36,308</td></tr><tr><td>双路径分支</td><td>14,980</td><td>14,927</td></tr></table><aside>关闭直接终止时，改用重叠分支少访问 21,441 个节点，下降 58.9%。在重叠分支基础上再开直接终止，只额外减少 53 个节点。</aside>
+<p>完整组合较双关闭少 21,494 个节点。不能把两项收益视为相互独立的常数。仅开启提前终止时节省 113 个节点，在重叠分支下则为 53 个。</p>
+<footer>原始 cvd 遇到首条路径就分支，节点数 36,685。因选路顺序不同，未将它作为双因素实验的对照。节点数未反映寻找重叠路径的成本。</footer></section>
+<section><header>GRAPHLAB　2.0　 /　09　面试演示 · 真实网络</header><h1>为什么 13 个点不够，14 个点就够？</h1><p>Zachary 空手道俱乐部网络有 34 点、78 条无向边。忽略权重，编号由 0–33 平移至 1–34。目标为选出尽可能少的成员，使每条关系至少一端被选中。</p>
+<aside>预算 13 时，基础约简已选 9 点，剩 9 点和 4 个名额。匹配核化留下 9 个半权点，至少需要 4.5 个单位，超过剩余预算。lp 在根节点拒绝，max 访问 3 个节点。</aside>
+<p>预算 14 时返回集合 {1, 2, 3, 4, 5, 6, 17, 26, 28, 30, 31, 32, 33, 34}。逐边验证全部被覆盖，再结合预算 13 无解，即证最优。独立的边集动态规划亦得到 14。</p>
+<h2>用 PowerShell 现场切换预算</h2><code>Get-Content graphs/karate.txt | ./graph.exe lp 13</code><br><code>Get-Content graphs/karate.txt | ./graph.exe lp 14</code>
+<footer>数据源为 <a href="https://networkx.org/documentation/stable/_modules/networkx/generators/social.html">NetworkX 的 Zachary 网络</a>。按任一方向记录正权即连边。单一小网络用于展示证书，不能说明在所有真实图上更快。</footer></section>
+<section><header>GRAPHLAB　2.0　 /　10　复核与边界</header><h1>如何验证结果，哪些问题仍然开放？</h1><p>穷举 0–6 点的 33,868 张简单标号图，加 240 张 6–11 点随机图。按剩余连通分量检查可行性，逐预算对照 27 个配置，共通过 6,430,347 次判定检查。</p>
+<p>VC 取 24 点，CVD 取 14 点。各用 ER、BA、WS 三类生成器，每类 20 个种子，每图测最优值及其减一。Python 另行枚举独立集或删除集，核验 120 个最优值及 2,040 条记录。另测真实网络与 4 张结构图，共 26 条判定。</p>
+<aside>Linux x86-64，GCC 14.2，-O3，Python 3.12。进程内重复五次取中位数，再跨例求和。小图耗时易受系统噪声影响。128 点是表示上限，结构测试不能保证稠密难例可在限定时间内完成。</aside>
+<p>下一步可在相同图上随机重排编号，检验并列选点和提前返回对结论的影响。项目属于经典算法复现与实验分析，未主张新的复杂度纪录。</p>
+<footer>阅读　<a href="https://doi.org/10.1007/978-3-319-21275-3">Cygan 等，Parameterized Algorithms</a>　 /　<a href="https://doi.org/10.1007/978-3-031-49190-0_13">Tian、Xiao、Yang，COCOON 2023 聚类点删除论文</a>。后者为延伸阅读，未复现其完整算法。</footer></section>
+<nav><button onclick="go(-1)">← 上一页</button><span id="page"></span><button onclick="go(1)">下一页 →</button><button onclick="print()">打印</button></nav>
+<script>
+const pages=Array.from(document.querySelectorAll('section'));let idx=0;
+function go(d){idx=Math.max(0,Math.min(pages.length-1,idx+d));pages.forEach((el,i)=>el.hidden=i!==idx);document.getElementById('page').textContent=(idx+1)+' / '+pages.length;window.scrollTo(0,0)}
+document.addEventListener('keydown',e=>{if(e.key==='ArrowRight')go(1);if(e.key==='ArrowLeft')go(-1)});go(0);
+</script></html>

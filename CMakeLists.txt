@@ -1,0 +1,7 @@
+cmake_minimum_required(VERSION 3.15)
+project(GraphLab LANGUAGES CXX)
+set(CMAKE_CXX_STANDARD 17)
+add_executable(graph src/main.cpp)
+add_executable(graph_tests tests/check.cpp)
+enable_testing()
+add_test(NAME correctness COMMAND graph_tests)

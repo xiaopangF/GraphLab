@@ -1,0 +1,9 @@
+__pycache__/
+*.pyc
+/build/
+/graph
+/check
+*.exe
+
+/docs/paper.pdf
+/docs/paper.docx
